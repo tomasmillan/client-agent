@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Agente de clientes · TML Studio</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="script.js" defer></script>
+</head>
+<body>
+    <header>
+        <div class="header-row">
+            <h1>Agente de clientes</h1>
+            <div id="user-box" hidden>
+                <span id="username-label"></span>
+                <button type="button" id="logout-button">Salir</button>
+            </div>
+        </div>
+        <p class="subtitle">Busca negocios, revisa su web y te deja el mensaje listo para WhatsApp o Instagram.</p>
+    </header>
+
+    <section id="auth-section" hidden>
+        <div id="auth-tabs">
+            <button type="button" class="auth-tab active" data-mode="login">Iniciar sesión</button>
+            <button type="button" class="auth-tab" data-mode="register">Crear cuenta</button>
+        </div>
+        <form id="auth-form">
+            <label for="auth-username">Usuario</label>
+            <input type="text" id="auth-username" autocomplete="username" minlength="3" required>
+
+            <label for="auth-password">Contraseña</label>
+            <input type="password" id="auth-password" autocomplete="current-password" minlength="6" required>
+
+            <div id="registration-code-field" hidden>
+                <label for="registration-code">Código de invitación</label>
+                <input type="text" id="registration-code">
+            </div>
+
+            <button type="submit" id="auth-button">Entrar</button>
+            <p id="auth-status"></p>
+        </form>
+    </section>
+
+    <main id="app-section" hidden>
+        <form id="search-form">
+            <label for="category">Rubro</label>
+            <input type="text" id="category" list="category-suggestions" value="locales de asadores, parrillas y kamados" required>
+            <datalist id="category-suggestions">
+                <option value="locales de asadores, parrillas y kamados">
+                <option value="tiendas boutique de muebles y deco">
+                <option value="carnicerías y almacenes gourmet">
+                <option value="locales de ropa en shoppings">
+            </datalist>
+
+            <div class="form-row">
+                <div>
+                    <label for="zone">Zona</label>
+                    <input type="text" id="zone" value="Pilar" required>
+                </div>
+                <div>
+                    <label for="max-prospects">Cuántos</label>
+                    <input type="number" id="max-prospects" value="3" min="1" max="10" required>
+                </div>
+            </div>
+
+            <button type="submit" id="search-button">Buscar clientes</button>
+            <p class="hint">Escribí el rubro que quieras o elegí una sugerencia. Tarda entre 1 y 3 minutos y gasta créditos de la API.</p>
+        </form>
+
+        <p id="status"></p>
+        <ul id="event-log" hidden></ul>
+
+        <section id="prospects-section">
+            <div class="section-header">
+                <h2>Negocios encontrados</h2>
+                <div id="filters">
+                    <button type="button" class="filter active" data-status="new">Nuevos</button>
+                    <button type="button" class="filter" data-status="contacted">Contactados</button>
+                    <button type="button" class="filter" data-status="discarded">Descartados</button>
+                    <button type="button" class="filter" data-status="">Todos</button>
+                </div>
+            </div>
+            <p id="empty-state">Todavía no hay negocios en esta lista.</p>
+            <div id="prospect-list"></div>
+        </section>
+    </main>
+
+    <template id="prospect-template">
+        <article class="prospect-card">
+            <div class="card-header">
+                <div>
+                    <h3 class="prospect-name"></h3>
+                    <p class="prospect-meta"></p>
+                </div>
+                <span class="status-badge"></span>
+            </div>
+
+            <dl class="contact-list"></dl>
+
+            <ul class="signal-list"></ul>
+            <details>
+                <summary>Diagnóstico</summary>
+                <p class="prospect-diagnosis"></p>
+            </details>
+            <label class="message-label">Mensaje</label>
+            <textarea class="prospect-message" rows="5"></textarea>
+            <div class="card-actions">
+                <a class="button-whatsapp" target="_blank" rel="noopener">Abrir WhatsApp</a>
+                <button type="button" class="button-copy">Copiar mensaje</button>
+                <button type="button" class="button-copy-contact">Copiar contacto</button>
+                <button type="button" class="button-contacted">Marcar contactado</button>
+                <button type="button" class="button-discard">Descartar</button>
+            </div>
+        </article>
+    </template>
+</body>
+</html>
