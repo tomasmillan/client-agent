@@ -10,6 +10,8 @@ Lo armé para prospectar clientes para TML Studio: emprendedores con local que t
 
 Tiene cuentas de usuario: cada persona que se registra ve y gestiona solo sus propios negocios. Para crear una cuenta hace falta un código de invitación, así nadie de afuera puede usar los créditos de la API.
 
+Recuperación de contraseña con autogestión: al crear la cuenta se muestra un código de recuperación una sola vez. Con ese código, desde "¿Olvidaste tu contraseña?", cada usuario puede poner una contraseña nueva sin depender de nadie. Cada código sirve una vez y se puede generar uno nuevo desde la sesión. Como respaldo, `reset_password.py` permite cambiar una contraseña desde la terminal.
+
 ## Cómo funciona
 
 1. Elegís el rubro, la zona y cuántos negocios querés.
@@ -34,7 +36,7 @@ El criterio del agente (a quién buscar, qué señales mirar, qué ofrecer y có
 ## Tecnologías
 
 - **Backend:** Python, FastAPI, PostgreSQL (Supabase), Claude API (tool use + web search), httpx, BeautifulSoup
-- **Cuentas:** contraseñas guardadas con hash (PBKDF2) y sesiones con token
+- **Cuentas:** contraseñas y códigos de recuperación guardados con hash (PBKDF2) y sesiones con token
 - **Frontend:** HTML, CSS, JavaScript
 
 ## Correrlo en local

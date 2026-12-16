@@ -15,6 +15,8 @@ from database import (
     get_user_by_token,
     init_db,
     list_prospects,
+    reset_password_with_code,
+    set_recovery_code,
     update_prospect,
 )
 from tools import build_whatsapp_link
@@ -33,6 +35,12 @@ class Credentials(BaseModel):
 
 class Registration(Credentials):
     registration_code: str = Field(..., max_length=100)
+
+
+class PasswordRecovery(BaseModel):
+    username: str = Field(..., min_length=3, max_length=40)
+    recovery_code: str = Field(..., min_length=12, max_length=40)
+    new_password: str = Field(..., min_length=6, max_length=100)
 
 
 class SearchRequest(BaseModel):
@@ -84,7 +92,11 @@ def register(registration: Registration):
     user_id = create_user(registration.username, registration.password)
     if user_id is None:
         raise HTTPException(status_code=409, detail="Ese usuario ya existe")
-    return {"token": create_session(user_id), "username": registration.username.strip()}
+    return {
+        "token": create_session(user_id),
+        "username": registration.username.strip(),
+        "recovery_code": set_recovery_code(user_id),
+    }
 
 
 @app.post("/login")
@@ -93,6 +105,23 @@ def login(credentials: Credentials):
     if user_id is None:
         raise HTTPException(status_code=401, detail="Usuario o contraseña incorrectos")
     return {"token": create_session(user_id), "username": credentials.username.strip()}
+
+
+@app.post("/recover")
+def recover(recovery: PasswordRecovery):
+    user_id = reset_password_with_code(recovery.username, recovery.recovery_code, recovery.new_password)
+    if user_id is None:
+        raise HTTPException(status_code=401, detail="El usuario o el código de recuperación no son correctos")
+    return {
+        "token": create_session(user_id),
+        "username": recovery.username.strip(),
+        "recovery_code": set_recovery_code(user_id),
+    }
+
+
+@app.post("/recovery-code")
+def new_recovery_code(user: dict = Depends(get_current_user)):
+    return {"recovery_code": set_recovery_code(user["id"])}
 
 
 @app.post("/logout")

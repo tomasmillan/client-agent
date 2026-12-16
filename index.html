@@ -13,6 +13,7 @@
             <h1>Agente de clientes</h1>
             <div id="user-box" hidden>
                 <span id="username-label"></span>
+                <button type="button" id="new-recovery-button">Código de recuperación</button>
                 <button type="button" id="logout-button">Salir</button>
             </div>
         </div>
@@ -28,7 +29,12 @@
             <label for="auth-username">Usuario</label>
             <input type="text" id="auth-username" autocomplete="username" minlength="3" required>
 
-            <label for="auth-password">Contraseña</label>
+            <div id="recovery-code-field" hidden>
+                <label for="recovery-code-input">Código de recuperación</label>
+                <input type="text" id="recovery-code-input" placeholder="XXXX-XXXX-XXXX" autocomplete="off">
+            </div>
+
+            <label for="auth-password" id="password-label">Contraseña</label>
             <input type="password" id="auth-password" autocomplete="current-password" minlength="6" required>
 
             <div id="registration-code-field" hidden>
@@ -38,7 +44,19 @@
 
             <button type="submit" id="auth-button">Entrar</button>
             <p id="auth-status"></p>
+            <button type="button" id="forgot-link" class="text-link">¿Olvidaste tu contraseña?</button>
+            <button type="button" id="back-to-login" class="text-link" hidden>Volver a iniciar sesión</button>
         </form>
+    </section>
+
+    <section id="recovery-panel" hidden>
+        <h2>Guardá tu código de recuperación</h2>
+        <p>Si te olvidás la contraseña, con este código podés crear una nueva. Se muestra <strong>una sola vez</strong>: guardalo en un lugar seguro, por ejemplo en las notas del celular o en tu gestor de contraseñas.</p>
+        <code id="recovery-code-display"></code>
+        <div class="recovery-actions">
+            <button type="button" id="copy-recovery-button">Copiar código</button>
+            <button type="button" id="continue-button">Ya lo guardé, continuar</button>
+        </div>
     </section>
 
     <main id="app-section" hidden>

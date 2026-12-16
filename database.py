@@ -13,6 +13,7 @@ from psycopg2.extras import RealDictCursor
 load_dotenv()
 DATABASE_URL = os.getenv("DATABASE_URL", "")
 PASSWORD_ITERATIONS = 200_000
+RECOVERY_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 
 
 @contextmanager
@@ -40,6 +41,8 @@ def init_db():
                 created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
             );
             CREATE UNIQUE INDEX IF NOT EXISTS users_username_lower ON users (LOWER(username));
+            ALTER TABLE users ADD COLUMN IF NOT EXISTS recovery_hash TEXT;
+            ALTER TABLE users ADD COLUMN IF NOT EXISTS recovery_salt TEXT;
 
             CREATE TABLE IF NOT EXISTS sessions (
                 token TEXT PRIMARY KEY,
@@ -76,6 +79,50 @@ def init_db():
 def hash_password(password, salt):
     hashed = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt.encode("utf-8"), PASSWORD_ITERATIONS)
     return hashed.hex()
+
+
+def normalize_recovery_code(code):
+    return "".join(character for character in code.upper() if character.isalnum())
+
+
+def new_recovery_code():
+    raw = "".join(secrets.choice(RECOVERY_ALPHABET) for _ in range(12))
+    return f"{raw[:4]}-{raw[4:8]}-{raw[8:]}"
+
+
+def set_recovery_code(user_id):
+    code = new_recovery_code()
+    salt = secrets.token_hex(16)
+    with get_cursor() as cursor:
+        cursor.execute(
+            "UPDATE users SET recovery_hash = %s, recovery_salt = %s WHERE id = %s",
+            (hash_password(normalize_recovery_code(code), salt), salt, user_id),
+        )
+    return code
+
+
+def reset_password_with_code(username, recovery_code, new_password):
+    with get_cursor() as cursor:
+        cursor.execute(
+            "SELECT id, recovery_hash, recovery_salt FROM users WHERE LOWER(username) = LOWER(%s)",
+            (username.strip(),),
+        )
+        user = cursor.fetchone()
+
+    if user is None or not user["recovery_hash"]:
+        return None
+    candidate = hash_password(normalize_recovery_code(recovery_code), user["recovery_salt"])
+    if not hmac.compare_digest(user["recovery_hash"], candidate):
+        return None
+
+    salt = secrets.token_hex(16)
+    with get_cursor() as cursor:
+        cursor.execute(
+            "UPDATE users SET password_hash = %s, salt = %s WHERE id = %s",
+            (hash_password(new_password, salt), salt, user["id"]),
+        )
+        cursor.execute("DELETE FROM sessions WHERE user_id = %s", (user["id"],))
+    return user["id"]
 
 
 def create_user(username, password, password_hash=None, salt=None):

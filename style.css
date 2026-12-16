@@ -384,7 +384,7 @@ summary {
     background: var(--accent-light);
 }
 
-#auth-form > div {
+#auth-form > div:not([hidden]) {
     display: flex;
     flex-direction: column;
     gap: 6px;
@@ -440,4 +440,86 @@ summary {
 
 #registration-code-field[hidden] {
     display: none;
+}
+
+#recovery-code-field[hidden],
+#auth-tabs[hidden],
+#recovery-panel[hidden],
+.text-link[hidden] {
+    display: none;
+}
+
+.text-link {
+    align-self: center;
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: var(--accent);
+    background: transparent;
+    padding: 4px 8px;
+    margin-top: 4px;
+}
+
+.text-link:hover {
+    text-decoration: underline;
+}
+
+#new-recovery-button {
+    color: var(--muted);
+    background: transparent;
+    border: 1px solid var(--line);
+    padding: 6px 12px;
+}
+
+#recovery-panel {
+    max-width: 460px;
+    margin: 0 auto;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 28px;
+    text-align: center;
+}
+
+#recovery-panel p {
+    color: var(--muted);
+    font-size: 0.95rem;
+}
+
+#recovery-code-display {
+    display: block;
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+    font-size: 1.5rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: var(--text);
+    background: var(--accent-light);
+    border: 2px dashed var(--accent);
+    border-radius: 10px;
+    padding: 16px;
+    margin: 20px 0;
+}
+
+.recovery-actions {
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+    flex-wrap: wrap;
+}
+
+#copy-recovery-button {
+    color: var(--accent);
+    background: var(--accent-light);
+}
+
+#continue-button {
+    color: #ffffff;
+    background: var(--accent);
+}
+
+@media (max-width: 560px) {
+    #user-box {
+        flex-wrap: wrap;
+        justify-content: flex-end;
+    }
 }

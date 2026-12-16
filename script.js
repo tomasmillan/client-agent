@@ -17,6 +17,18 @@ const registrationCodeField = document.getElementById('registration-code-field')
 const userBox = document.getElementById('user-box');
 const usernameLabel = document.getElementById('username-label');
 const logoutButton = document.getElementById('logout-button');
+const newRecoveryButton = document.getElementById('new-recovery-button');
+const recoveryCodeField = document.getElementById('recovery-code-field');
+const recoveryCodeInput = document.getElementById('recovery-code-input');
+const passwordLabel = document.getElementById('password-label');
+const passwordInput = document.getElementById('auth-password');
+const forgotLink = document.getElementById('forgot-link');
+const backToLogin = document.getElementById('back-to-login');
+const authTabsContainer = document.getElementById('auth-tabs');
+const recoveryPanel = document.getElementById('recovery-panel');
+const recoveryCodeDisplay = document.getElementById('recovery-code-display');
+const copyRecoveryButton = document.getElementById('copy-recovery-button');
+const continueButton = document.getElementById('continue-button');
 
 const searchForm = document.getElementById('search-form');
 const searchButton = document.getElementById('search-button');
@@ -30,6 +42,7 @@ const filterButtons = document.querySelectorAll('.filter');
 let authMode = 'login';
 let currentFilter = 'new';
 let token = readToken();
+let pendingUsername = '';
 
 function readToken() {
     try {
@@ -56,7 +69,7 @@ async function requestJson(path, options = {}) {
     const response = await fetch(`${API_URL}${path}`, { ...options, headers });
     const data = await response.json();
 
-    if (response.status === 401 && path !== '/login') {
+    if (response.status === 401 && !['/login', '/recover'].includes(path)) {
         saveToken(null);
         showAuth();
     }
@@ -69,51 +82,92 @@ async function requestJson(path, options = {}) {
 function showAuth() {
     authSection.hidden = false;
     appSection.hidden = true;
+    recoveryPanel.hidden = true;
     userBox.hidden = true;
+}
+
+function showRecoveryCode(code, username) {
+    pendingUsername = username;
+    recoveryCodeDisplay.textContent = code;
+    authSection.hidden = true;
+    appSection.hidden = true;
+    recoveryPanel.hidden = false;
 }
 
 function showApp(username) {
     authSection.hidden = true;
+    recoveryPanel.hidden = true;
     appSection.hidden = false;
     userBox.hidden = false;
     usernameLabel.textContent = username;
     loadProspects();
 }
 
+const AUTH_BUTTON_LABELS = {
+    login: 'Entrar',
+    register: 'Crear cuenta',
+    recover: 'Cambiar contraseña',
+};
+
+function setAuthMode(mode) {
+    authMode = mode;
+    authTabs.forEach((tab) => tab.classList.toggle('active', tab.dataset.mode === mode));
+    authTabsContainer.hidden = mode === 'recover';
+
+    registrationCodeField.hidden = mode !== 'register';
+    document.getElementById('registration-code').required = mode === 'register';
+    recoveryCodeField.hidden = mode !== 'recover';
+    recoveryCodeInput.required = mode === 'recover';
+
+    passwordLabel.textContent = mode === 'recover' ? 'Contraseña nueva' : 'Contraseña';
+    passwordInput.autocomplete = mode === 'login' ? 'current-password' : 'new-password';
+    authButton.textContent = AUTH_BUTTON_LABELS[mode];
+    forgotLink.hidden = mode !== 'login';
+    backToLogin.hidden = mode !== 'recover';
+    authStatus.textContent = '';
+}
+
 authTabs.forEach((tab) => {
-    tab.addEventListener('click', () => {
-        authTabs.forEach((other) => other.classList.remove('active'));
-        tab.classList.add('active');
-        authMode = tab.dataset.mode;
-        registrationCodeField.hidden = authMode !== 'register';
-        document.getElementById('registration-code').required = authMode === 'register';
-        authButton.textContent = authMode === 'register' ? 'Crear cuenta' : 'Entrar';
-        authStatus.textContent = '';
-    });
+    tab.addEventListener('click', () => setAuthMode(tab.dataset.mode));
 });
+
+forgotLink.addEventListener('click', () => setAuthMode('recover'));
+backToLogin.addEventListener('click', () => setAuthMode('login'));
 
 authForm.addEventListener('submit', async (event) => {
     event.preventDefault();
     authButton.disabled = true;
     authStatus.textContent = '';
 
-    const body = {
-        username: document.getElementById('auth-username').value.trim(),
-        password: document.getElementById('auth-password').value,
+    const username = document.getElementById('auth-username').value.trim();
+    const password = passwordInput.value;
+    const requests = {
+        login: { path: '/login', body: { username, password } },
+        register: {
+            path: '/register',
+            body: { username, password, registration_code: document.getElementById('registration-code').value.trim() },
+        },
+        recover: {
+            path: '/recover',
+            body: { username, recovery_code: recoveryCodeInput.value.trim(), new_password: password },
+        },
     };
-    if (authMode === 'register') {
-        body.registration_code = document.getElementById('registration-code').value.trim();
-    }
+    const { path, body } = requests[authMode];
 
     try {
-        const data = await requestJson(authMode === 'register' ? '/register' : '/login', {
+        const data = await requestJson(path, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(body),
         });
         saveToken(data.token);
         authForm.reset();
-        showApp(data.username);
+        setAuthMode('login');
+        if (data.recovery_code) {
+            showRecoveryCode(data.recovery_code, data.username);
+        } else {
+            showApp(data.username);
+        }
     } catch (error) {
         authStatus.textContent = error.message;
     } finally {
@@ -130,6 +184,27 @@ logoutButton.addEventListener('click', async () => {
     saveToken(null);
     prospectList.innerHTML = '';
     showAuth();
+});
+
+copyRecoveryButton.addEventListener('click', async () => {
+    await navigator.clipboard.writeText(recoveryCodeDisplay.textContent);
+    flashButton(copyRecoveryButton, '¡Copiado!');
+});
+
+continueButton.addEventListener('click', () => {
+    recoveryCodeDisplay.textContent = '';
+    showApp(pendingUsername || usernameLabel.textContent);
+});
+
+newRecoveryButton.addEventListener('click', async () => {
+    const confirmed = window.confirm('Se va a generar un código nuevo y el anterior deja de servir. ¿Seguimos?');
+    if (!confirmed) return;
+    try {
+        const data = await requestJson('/recovery-code', { method: 'POST' });
+        showRecoveryCode(data.recovery_code, usernameLabel.textContent);
+    } catch (error) {
+        statusText.textContent = `Error: ${error.message}`;
+    }
 });
 
 function buildWhatsappLink(link, message) {
